@@ -62,8 +62,8 @@ public class ReplayModBackend {
         }
     }
 
-    // The mod reads the restrictions from the raw packet, see ConnectionEventHandler. The registration only tells
-    // the server that this client knows the channel.
+    // The mod reads the restrictions from the recorded packets, see PacketListener and FullReplaySender. The
+    // registration only tells the server that this client knows the channel.
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar(MOD_ID)
                 .optional()
