@@ -187,6 +187,24 @@ public abstract class Mixin_BlockOnChunkRebuilds implements ForceChunkLoadingHoo
     }
     //#endif
 
+    //#if MC>=12100 && MC<12102
+    //$$ // The task which sorts translucent geometry again uploads through this method.
+    //$$ // Without this signal, the main thread waits forever when that upload arrives after it started to wait.
+    //#if NEOFORGE>=1
+    //$$ @Inject(method = "uploadSectionIndexBuffer", at = @At("RETURN"), remap = false)
+    //#else
+    //$$ @Inject(method = "method_60906", at = @At("RETURN"))
+    //#endif
+    //$$ private void notifyMainThreadOfNewIndexBufferUpload(CallbackInfoReturnable<CompletableFuture<Void>> ci) {
+    //$$     this.waitingForWorkLock.lock();
+    //$$     try {
+    //$$         this.newWork.signal();
+    //$$     } finally {
+    //$$         this.waitingForWorkLock.unlock();
+    //$$     }
+    //$$ }
+    //#endif
+
     private boolean waitForMainThreadWork() {
         //#if MC>=12102
         //$$ this.consecutiveExecutor.executeAsync(future -> {
