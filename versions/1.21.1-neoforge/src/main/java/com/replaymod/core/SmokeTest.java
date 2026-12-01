@@ -13,7 +13,13 @@ import com.replaymod.replaystudio.pathing.path.Timeline;
 import com.replaymod.replaystudio.pathing.serialize.TimelineSerialization;
 import com.replaymod.simplepathing.ReplayModSimplePathing;
 import com.replaymod.simplepathing.SPTimeline;
+import de.johni0702.minecraft.gui.function.CharInput;
+import de.johni0702.minecraft.gui.function.Click;
+import de.johni0702.minecraft.gui.function.KeyInput;
 import de.johni0702.minecraft.gui.utils.EventRegistrations;
+import de.johni0702.minecraft.gui.versions.callbacks.KeyboardCallback;
+import de.johni0702.minecraft.gui.versions.callbacks.MouseCallback;
+import de.johni0702.minecraft.gui.versions.callbacks.RenderHudCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -31,14 +37,20 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -74,7 +86,62 @@ public class SmokeTest extends EventRegistrations {
     private boolean failed;
     private boolean inStep;
 
-    { on(PreRenderCallback.EVENT, this::onFrame); }
+    // No key binding and no text field reacts to these two.
+    private static final int TEST_KEY = GLFW.GLFW_KEY_F13;
+    private static final int TEST_CHAR = 127;
+    private static final List<String> EXPECTED_INPUT = Arrays.asList(
+            "key press", "key release", "character", "mouse press", "mouse release", "scroll");
+
+    private final Set<String> seenInput = new HashSet<>();
+    private int hudFrames;
+
+    {
+        on(PreRenderCallback.EVENT, this::onFrame);
+        on(RenderHudCallback.EVENT, (context, partialTicks) -> hudFrames++);
+        on(KeyboardCallback.EVENT, new KeyboardCallback() {
+            @Override
+            public boolean keyPressed(KeyInput keyInput) {
+                if (keyInput.key == TEST_KEY) seenInput.add("key press");
+                return false;
+            }
+
+            @Override
+            public boolean keyReleased(KeyInput keyInput) {
+                if (keyInput.key == TEST_KEY) seenInput.add("key release");
+                return false;
+            }
+
+            @Override
+            public boolean charTyped(CharInput charInput) {
+                seenInput.add("character");
+                return false;
+            }
+        });
+        on(MouseCallback.EVENT, new MouseCallback() {
+            @Override
+            public boolean mouseDown(Click click) {
+                seenInput.add("mouse press");
+                return false;
+            }
+
+            @Override
+            public boolean mouseDrag(Click click, double dx, double dy) {
+                return false;
+            }
+
+            @Override
+            public boolean mouseUp(Click click) {
+                seenInput.add("mouse release");
+                return false;
+            }
+
+            @Override
+            public boolean mouseScroll(double x, double y, double horizontal, double vertical) {
+                seenInput.add("scroll");
+                return false;
+            }
+        });
+    }
 
     public SmokeTest(ReplayMod core, File outputDir) {
         this.core = core;
@@ -164,6 +231,7 @@ public class SmokeTest extends EventRegistrations {
                 break;
             case SHOW_VIEWER:
                 if (elapsed > 3_000) {
+                    checkInput();
                     screenshot("viewer-list.png");
                     ReplayModReplay.instance.startReplay(recording);
                     next(Step.WAIT_FOR_REPLAY);
@@ -177,12 +245,16 @@ public class SmokeTest extends EventRegistrations {
                     double[] camera = cameraAt(startX - 6, startY + 5, startZ - 6, startX, startY, startZ);
                     handler.getCameraEntity().setCameraPosition(camera[0], camera[1], camera[2]);
                     handler.getCameraEntity().setCameraRotation((float) camera[3], (float) camera[4], 0);
+                    hudFrames = 0;
                     next(Step.SHOW_REPLAY);
                 }
                 break;
             }
             case SHOW_REPLAY:
                 if (elapsed > 2_000) {
+                    if (hudFrames == 0) {
+                        throw new IllegalStateException("The HUD callback did not run, so the replay overlay is not drawn.");
+                    }
                     screenshot("viewer.png");
                     next(Step.RENDER);
                     // The render blocks until the video is complete, so it must not run inside the frame callback.
@@ -249,6 +321,11 @@ public class SmokeTest extends EventRegistrations {
                 RenderSettings.EncodingPreset.MP4_CUSTOM.getValue(),
                 false
         );
+        // The render screen refuses to start with this result, for example when Sodium gave no Flawless Frames hook.
+        String[] problem = VideoRenderer.checkCompat(settings);
+        if (problem != null) {
+            throw new IllegalStateException(String.join(" ", problem));
+        }
         LOGGER.info("[smoke] rendering to {}", video);
         boolean complete = new VideoRenderer(settings, handler, timeline).renderVideo();
         if (!complete) {
@@ -273,6 +350,34 @@ public class SmokeTest extends EventRegistrations {
         double yaw = Math.toDegrees(Math.atan2(dz, dx)) - 90;
         double pitch = -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
         return new double[]{x, y, z, yaw, pitch};
+    }
+
+    // Sends one key, one character, one click and one scroll step to the handlers which GLFW calls, and fails
+    // when a jGui callback does not see one of them. The click goes to a corner of the screen with no widget.
+    private void checkInput() throws ReflectiveOperationException {
+        long window = mc.getWindow().getWindow();
+        Class<?>[] keyTypes = {long.class, int.class, int.class, int.class, int.class};
+        Class<?>[] charTypes = {long.class, int.class, int.class};
+        Class<?>[] moveTypes = {long.class, double.class, double.class};
+        Class<?>[] pressTypes = {long.class, int.class, int.class, int.class};
+        call(mc.keyboardHandler, "keyPress", keyTypes, window, TEST_KEY, 0, GLFW.GLFW_PRESS, 0);
+        call(mc.keyboardHandler, "keyPress", keyTypes, window, TEST_KEY, 0, GLFW.GLFW_RELEASE, 0);
+        call(mc.keyboardHandler, "charTyped", charTypes, window, TEST_CHAR, 0);
+        call(mc.mouseHandler, "onMove", moveTypes, window, 2.0, 2.0);
+        call(mc.mouseHandler, "onPress", pressTypes, window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_PRESS, 0);
+        call(mc.mouseHandler, "onPress", pressTypes, window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_RELEASE, 0);
+        call(mc.mouseHandler, "onScroll", moveTypes, window, 0.0, 1.0);
+        if (!seenInput.containsAll(EXPECTED_INPUT)) {
+            throw new IllegalStateException("The jGui input callbacks saw only " + seenInput + " of " + EXPECTED_INPUT);
+        }
+        LOGGER.info("[smoke] input callbacks saw {}", seenInput);
+    }
+
+    private static void call(Object target, String name, Class<?>[] types, Object... args)
+            throws ReflectiveOperationException {
+        Method method = target.getClass().getDeclaredMethod(name, types);
+        method.setAccessible(true);
+        method.invoke(target, args);
     }
 
     private void screenshot(String name) throws IOException {

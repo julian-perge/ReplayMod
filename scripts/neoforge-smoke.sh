@@ -88,7 +88,7 @@ if [ -n "$recording" ]; then
     cp "$recording" "$evidence/recording.mcpr"
 fi
 check "recording.mcpr exists" test -s "$evidence/recording.mcpr"
-check "recording.mcpr holds packet data" sh -c "unzip -l '$evidence/recording.mcpr' | grep -q 'recording.tmcpr'"
+check "recording.mcpr holds packet data" sh -c "[ \"\$(unzip -p '$evidence/recording.mcpr' recording.tmcpr | head -c 1 | wc -c)\" -eq 1 ]"
 check "recording.mcpr is for Minecraft 1.21.1" sh -c "unzip -p '$evidence/recording.mcpr' metaData.json | grep -q '\"mcversion\":\"1.21.1\"'"
 
 for shot in viewer-list.png viewer.png; do
