@@ -29,6 +29,10 @@ public abstract class Mixin_MoveRealmsButton {
             //#endif
     )
     private int adjustRealmsButton(int height) {
+        //#if NEOFORGE>=1
+        //$$ // NeoForge does not create the mod when another mod fails to load, and the title screen can still open.
+        //$$ if (ReplayMod.instance == null) return height;
+        //#endif
         String setting = ReplayMod.instance.getSettingsRegistry().get(Setting.MAIN_MENU_BUTTON);
         if (MainMenuButtonPosition.valueOf(setting) == MainMenuButtonPosition.BIG) {
             height -= 24 * 4;

@@ -18,6 +18,8 @@
     "MixinShadersRender"
   ],
   "compatibilityLevel": "JAVA_8",
-  "minVersion": "0.6.11",
-  "refmap": "mixins.replaymod.refmap.json"
+  "minVersion": "0.6.11"
+  //#if NEOFORGE<=0
+  , "refmap": "mixins.replaymod.refmap.json"
+  //#endif
 }

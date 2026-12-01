@@ -40,7 +40,7 @@ public abstract class MixinRenderManager {
     //#elseif MC>=11500
     @Inject(method = "render", at = @At("HEAD"))
     //#else
-    //#if MC>=11400 && FABRIC>=1
+    //#if MC>=11400 && FABRIC>=1 || NEOFORGE>=1
     //$$ @Inject(method = "render(Lnet/minecraft/entity/Entity;DDDFFZ)V", at = @At("HEAD"))
     //#else
     //#if MC>=11400

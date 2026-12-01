@@ -857,8 +857,8 @@ public class VideoRenderer implements RenderInfo {
     }
 
     public static String[] checkCompat(RenderSettings settings) {
-        //#if FABRIC>=1
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") && !FlawlessFrames.hasSodium()) {
+        //#if FABRIC>=1 || NEOFORGE>=1
+        if (com.replaymod.core.ReplayMod.instance.isModLoaded("sodium") && !FlawlessFrames.hasSodium()) {
             return new String[] {
                     "Rendering is not supported with your Sodium version.",
                     "It is missing support for the FREX Flawless Frames API.",
@@ -867,7 +867,7 @@ public class VideoRenderer implements RenderInfo {
         }
         //#if MC>=11700
         //$$ if (settings.getRenderMethod() == RenderSettings.RenderMethod.ODS
-        //$$         && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")) {
+        //$$         && !com.replaymod.core.ReplayMod.instance.isModLoaded("iris")) {
         //$$     return new String[] {
         //$$             "ODS export requires Iris to be installed for Minecraft 1.17 and above.",
         //$$             "Note that it is nevertheless incompatible with other shaders and will simply replace them.",

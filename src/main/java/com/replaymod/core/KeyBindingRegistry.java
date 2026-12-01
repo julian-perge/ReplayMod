@@ -14,9 +14,10 @@ import net.minecraft.util.crash.CrashReport;
 import net.minecraft.util.crash.CrashReportSection;
 import net.minecraft.util.crash.CrashException;
 
-//#if FABRIC>=1
+//#if FABRIC>=1 || NEOFORGE>=1
 import com.replaymod.core.versions.LangResourcePack;
-//#if MC>=11600
+//#if NEOFORGE>=1
+//#elseif MC>=11600
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 //#else
 //$$ import net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding;
@@ -73,7 +74,7 @@ public class KeyBindingRegistry extends EventRegistrations {
     private Binding registerKeyBinding(String name, int keyCode, boolean onlyInRepay) {
         Binding binding = bindings.get(name);
         if (binding == null) {
-            //#if FABRIC>=1
+            //#if FABRIC>=1 || NEOFORGE>=1
             if (keyCode == 0) {
                 keyCode = InputUtil.UNKNOWN_KEY.getCode();
             }
@@ -81,7 +82,9 @@ public class KeyBindingRegistry extends EventRegistrations {
             //#if MC>=11600
             String key = String.format("key.%s.%s", id.getNamespace(), id.getPath());
             KeyBinding keyBinding = new KeyBinding(key, InputUtil.Type.KEYSYM, keyCode, CATEGORY);
+            //#if NEOFORGE<=0
             KeyBindingHelper.registerKeyBinding(keyBinding);
+            //#endif
             //#else
             //$$ FabricKeyBinding fabricKeyBinding = FabricKeyBinding.Builder.create(id, InputUtil.Type.KEYSYM, keyCode, CATEGORY).build();
             //$$ net.fabricmc.fabric.api.client.keybinding.KeyBindingRegistry.INSTANCE.register(fabricKeyBinding);

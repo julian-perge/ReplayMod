@@ -119,7 +119,12 @@ public abstract class Mixin_ForceChunkLoading implements IForceChunkLoading {
             // If that async processing did change the chunk graph, we need to re-apply the frustum (otherwise this is
             // only done in the next setupTerrain call, which not happen this frame)
             if (renderingData.method_52836()) {
-                this.applyFrustum((new Frustum(frustum)).coverBoxAroundSetPosition(8)); // call based on the one in setupTerrain
+                // call based on the one in setupTerrain
+                //#if MC>=12109
+                //$$ this.applyFrustum((new Frustum(frustum)).coverBoxAroundSetPosition(8));
+                //#else
+                this.applyFrustum((new Frustum(this.frustum)).coverBoxAroundSetPosition(8));
+                //#endif
             }
             //#endif
 

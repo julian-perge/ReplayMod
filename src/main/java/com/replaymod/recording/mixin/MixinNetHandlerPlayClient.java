@@ -41,7 +41,7 @@ public abstract class MixinNetHandlerPlayClient {
      * @param ci Callback info
      */
     //#if MC>=10800
-    //#if FABRIC>=1
+    //#if FABRIC>=1 || NEOFORGE>=1
     @Inject(method = "onPlayerList", at=@At("HEAD"))
     //#else
     //$$ @Inject(method = "handlePlayerListItem", at=@At("HEAD"))
@@ -82,7 +82,7 @@ public abstract class MixinNetHandlerPlayClient {
      * @param packet The packet
      * @param ci Callback info
      */
-    //#if FABRIC>=1
+    //#if FABRIC>=1 || NEOFORGE>=1
     @Inject(method = "onPlayerRespawn", at=@At("RETURN"))
     //#else
     //$$ @Inject(method = "handleRespawn", at=@At("RETURN"))

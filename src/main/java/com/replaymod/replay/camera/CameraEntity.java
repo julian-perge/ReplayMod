@@ -41,7 +41,7 @@ import net.minecraft.world.World;
 //$$ import net.minecraft.util.PlayerInput;
 //#endif
 
-//#if FABRIC>=1
+//#if FABRIC>=1 || NEOFORGE>=1
 //#else
 //$$ import net.minecraftforge.client.event.EntityViewRenderEvent;
 //$$ import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -979,7 +979,7 @@ public class CameraEntity
 
         private boolean heldItemTooltipsWasTrue;
 
-        //#if FABRIC>=1
+        //#if FABRIC>=1 || NEOFORGE>=1
         // FIXME fabric
         //#else
         //$$ @SubscribeEvent

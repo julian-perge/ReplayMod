@@ -62,7 +62,7 @@ public abstract class MixinWorldClient extends World {
     //$$ @Inject(method = "playSound(Lnet/minecraft/entity/player/PlayerEntity;DDDLnet/minecraft/sound/SoundEvent;Lnet/minecraft/sound/SoundCategory;FFJ)V",
     //$$         at = @At("HEAD"))
     //#elseif MC>=11400
-    //#if FABRIC>=1
+    //#if FABRIC>=1 || NEOFORGE>=1
     @Inject(method = "playSound(Lnet/minecraft/entity/player/PlayerEntity;DDDLnet/minecraft/sound/SoundEvent;Lnet/minecraft/sound/SoundCategory;FF)V",
             at = @At("HEAD"))
     //#else
