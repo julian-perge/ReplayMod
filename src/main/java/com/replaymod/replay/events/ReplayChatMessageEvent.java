@@ -1,4 +1,4 @@
-//#if FABRIC<=0
+//#if FABRIC<=0 && NEOFORGE<=0
 //$$ package com.replaymod.replay.events;
 //$$
 //$$ import com.replaymod.replay.camera.CameraEntity;

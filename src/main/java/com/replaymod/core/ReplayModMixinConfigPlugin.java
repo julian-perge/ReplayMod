@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
-//#if FABRIC
+//#if FABRIC>=1
 import net.fabricmc.loader.api.FabricLoader;
 //#endif
 
@@ -38,7 +38,9 @@ public class ReplayModMixinConfigPlugin implements IMixinConfigPlugin {
 
     private final Logger logger = LogManager.getLogger("replaymod/mixin");
     private final boolean hasOF = hasClass("optifine.OptiFineForgeTweaker") || hasClass("me.modmuss50.optifabric.mod.Optifabric");
-    //#if FABRIC
+    //#if NEOFORGE>=1
+    //$$ private final boolean hasIris = net.neoforged.fml.loading.LoadingModList.get().getModFileById("iris") != null;
+    //#elseif FABRIC>=1
     private final boolean hasIris = FabricLoader.getInstance().isModLoaded("iris");
     //#endif
 
@@ -56,7 +58,7 @@ public class ReplayModMixinConfigPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.endsWith("_OF")) return hasOF;
         if (mixinClassName.endsWith("_NoOF")) return !hasOF;
-        //#if FABRIC
+        //#if FABRIC>=1 || NEOFORGE>=1
         if (mixinClassName.endsWith("_Iris")) return hasIris;
         //#endif
         return true;

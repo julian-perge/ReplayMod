@@ -31,9 +31,11 @@ import net.minecraft.client.MinecraftClient;
 
 //#if MC>=11604
 import de.johni0702.minecraft.gui.MinecraftGuiRenderer;
+//#if FABRIC>=1
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
+//#endif
 import net.minecraft.client.util.math.MatrixStack;
 //#endif
 
@@ -44,7 +46,7 @@ import net.minecraft.text.TranslatableText;
 //$$ import net.minecraft.client.resource.language.I18n;
 //#endif
 
-//#if FABRIC<1
+//#if FABRIC<=0 && NEOFORGE<=0
 //$$ import net.minecraftforge.client.event.GuiScreenEvent;
 //$$ import net.minecraftforge.eventbus.api.SubscribeEvent;
 //#endif
@@ -262,7 +264,11 @@ public class GuiHandler extends EventRegistrations {
 
     //#if MC>=11604
     private void properInjectIntoMainMenu(Screen screen) {
+        //#if NEOFORGE>=1
+        //$$ List<AbstractWidget> buttonList = new com.replaymod.core.versions.ScreenButtons(screen);
+        //#else
         List<AbstractButtonWidget> buttonList = Screens.getButtons(screen);
+        //#endif
         MainMenuButtonPosition buttonPosition = MainMenuButtonPosition.valueOf(mod.getCore().getSettingsRegistry().get(Setting.MAIN_MENU_BUTTON));
 
         // Workaround for FancyMenu v2 initializing the screen twice, likely fixed in v3
@@ -356,11 +362,16 @@ public class GuiHandler extends EventRegistrations {
     }
 
     private boolean isFancyMenu2Installed() {
+        //#if NEOFORGE>=1
+        //$$ // FancyMenu v2 has no NeoForge build.
+        //$$ return false;
+        //#else
         ModContainer mod = FabricLoader.getInstance().getModContainer("fancymenu").orElse(null);
         if (mod == null) {
             return false;
         }
         return mod.getMetadata().getVersion().getFriendlyString().startsWith("2.");
+        //#endif
     }
     //#endif
 
@@ -422,7 +433,7 @@ public class GuiHandler extends EventRegistrations {
                 null,
                 this::onButton
         );
-        //#if FABRIC<=0
+        //#if FABRIC<=0 && NEOFORGE<=0
         //$$ if (isCustomMainMenuMod) {
         //$$     // CustomMainMenu uses a different list in the event than in its Fake gui
         //$$     buttonList.add(button);

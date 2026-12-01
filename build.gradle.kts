@@ -26,7 +26,18 @@ loom {
     noServerRunConfigs()
 }
 
-if (!platform.isUnobfuscated) {
+// scripts/neoforge-smoke.sh sets these properties to run the dev client through SmokeTest.java.
+val smokeTestOutput = findProperty("replaymod.smokeTest")?.toString()
+if (smokeTestOutput != null && platform.isNeoForge) {
+    loom.runs.named("client") {
+        property("replaymod.smokeTest", smokeTestOutput)
+        findProperty("replaymod.smokeTest.ffmpeg")?.let { property("replaymod.smokeTest.ffmpeg", it.toString()) }
+        findProperty("replaymod.smokeTest.runDir")?.let { runDir(it.toString()) }
+    }
+}
+
+// NeoForge uses Mojang names at runtime, so its mixins need no refmap.
+if (!platform.isUnobfuscated && !platform.isNeoForge) {
     loom.mixin.useLegacyMixinAp = true
     loom.mixin.defaultRefmapName.set("mixins.replaymod.refmap.json")
 }
@@ -134,7 +145,7 @@ dependencies {
         }
     }
 
-    if (!platform.isFabric) {
+    if (platform.isForge) {
         // Mixin 0.8 is no longer compatible with MC 1.11.2 or older
         val mixinVersion = if (mcVersion >= 11200) "0.8.2" else "0.7.11-SNAPSHOT"
         compileOnly("org.spongepowered:mixin:$mixinVersion")
@@ -145,6 +156,10 @@ dependencies {
 
     if (platform.isFabric) {
         "include"(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:0.3.6")!!)!!)
+    }
+    if (platform.isNeoForge) {
+        // NeoForge ships MixinExtras itself.
+        compileOnly("io.github.llamalad7:mixinextras-common:0.3.6")
     }
 
     implementation(shadow("com.googlecode.mp4parser:isoparser:1.1.7")!!)
@@ -225,6 +240,7 @@ dependencies {
     }
 
     val irisVersion = when {
+        platform.isNeoForge -> "1.8.14-beta.1+1.21.1-neoforge"
         mcVersion >= 26_01_00 -> "1.10.8+26.1-fabric"
         mcVersion >= 12000 -> "1.7.2+1.20.1"
         mcVersion >= 11600 -> "1.18.x-v1.2.0"
@@ -235,6 +251,29 @@ dependencies {
     }
 
     testImplementation("junit:junit:4.11")
+}
+
+if (platform.isNeoForge) {
+    // In the dev client, NeoForge only gives Minecraft access to classes which belong to a mod.
+    loom.mods.maybeCreate("main").sourceSet("main", jGui.path)
+    // The release jar holds the shaded libraries itself. The dev client only sees the libraries in this configuration.
+    // The dependencies are copied one by one, because a configuration which extends shadow also gets its excludes,
+    // and those remove Guava from the classpath of the unit tests.
+    val devLibraries = configurations["forgeRuntimeLibrary"]
+    fun addDevLibrary(dependency: Dependency) {
+        val copy = dependency.copy()
+        if (copy is ModuleDependency) {
+            // Iris ships these packages too, and the module system rejects two modules which export the same package.
+            // No source file of ReplayMod or ReplayStudio uses this library.
+            copy.exclude(group = "org.apache.commons", module = "commons-collections4")
+        }
+        devLibraries.dependencies.add(copy)
+    }
+    shadow.dependencies.all { addDevLibrary(this) }
+    shade.dependencies.all { addDevLibrary(this) }
+    dependencies {
+        "forgeRuntimeLibrary"(rootProject.files("libs/ReplayStudio/.gradle/prebundled-jars/viaVersion.jar"))
+    }
 }
 
 preprocess {
@@ -254,7 +293,7 @@ preprocess {
 tasks.jar {
     archiveClassifier.set("raw")
 
-    if (!platform.isFabric) {
+    if (platform.isForge) {
         manifest {
             attributes(
                 "TweakClass" to "com.replaymod.core.tweaker.ReplayModTweaker",
@@ -372,6 +411,13 @@ val bundleJar by tasks.registering(com.github.jengelman.gradle.plugins.shadow.ta
     if (mcVersion >= 11400) {
         // MC ships this
         exclude("it/unimi/dsi/fastutil/**")
+    }
+
+    if (platform.isNeoForge) {
+        // NeoForge loads each jar as a module, and refuses to start when two modules hold the same package.
+        // Minecraft ships javax.annotation, and another mod can ship javax.servlet.
+        relocate("javax.annotation", "com.replaymod.lib.javax.annotation")
+        relocate("javax.servlet", "com.replaymod.lib.javax.servlet")
     }
 
     minimize {

@@ -33,7 +33,6 @@ import static de.johni0702.minecraft.gui.versions.MCVer.identifier;
 //#if FABRIC>=1
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-//#else
 //#endif
 
 //#if MC >= 26.3
@@ -89,7 +88,9 @@ public class LangResourcePack extends AbstractFileResourcePack
         super(new File(NAME));
         //#endif
 
-        //#if FABRIC>=1
+        //#if NEOFORGE>=1
+        //$$ this.basePath = com.replaymod.core.ReplayModBackend.getModRootPath();
+        //#elseif FABRIC>=1
         ModContainer container = FabricLoader.getInstance().getModContainer(ReplayMod.MOD_ID).orElseThrow(IllegalAccessError::new);
         this.basePath = container.getRootPath();
         //#else

@@ -15,11 +15,12 @@ import net.minecraft.network.ClientConnection;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-//#if MC>=12006
+//#if MC>=12006 && FABRIC>=1
 //$$ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 //#endif
 
-//#if FABRIC>=1
+//#if NEOFORGE>=1
+//#elseif FABRIC>=1
 //#if MC>=11700
 //$$ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 //#else
@@ -75,7 +76,9 @@ public class ReplayModRecording implements Module {
 
         new GuiHandler(core).register();
 
-        //#if FABRIC>=1
+        //#if NEOFORGE>=1
+        //$$ // ReplayModBackend registers the restrictions channel, because NeoForge only accepts that in an event.
+        //#elseif FABRIC>=1
         //#if MC>=12006
         //$$ PayloadTypeRegistry.configurationS2C().register(Restrictions.ID, Restrictions.CODEC);
         //$$ PayloadTypeRegistry.playS2C().register(Restrictions.ID, Restrictions.CODEC);

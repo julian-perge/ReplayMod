@@ -52,8 +52,12 @@ subprojects {
     }
     val (major, minor, patch) = name.split("-")[0].split(".") + listOf("0")
     val mcVersion = major.toInt() * 10000 + minor.toInt() * 100 + patch.toInt()
-    val fabric = mcVersion >= 1_14_00 && !name.endsWith("-forge")
-    extra.set("loom.platform", if (fabric) "fabric" else "forge")
+    val loader = when {
+        name.endsWith("-neoforge") -> "neoforge"
+        mcVersion >= 1_14_00 && !name.endsWith("-forge") -> "fabric"
+        else -> "forge"
+    }
+    extra.set("loom.platform", loader)
 
     afterEvaluate {
         val projectBundleJar = project.tasks.findByName("bundleJar")
@@ -225,6 +229,9 @@ preprocess {
     val mc12104 = createNode("1.21.4", 12104, "yarn")
     val mc12102 = createNode("1.21.2", 12102, "yarn")
     val mc12100 = createNode("1.21", 12100, "yarn")
+    // The preprocessor only maps between Yarn and Mojang names for two nodes with the same mcVersion, so this node
+    // claims 1.21. The names which differ between 1.21 and 1.21.1 are not used by the mod.
+    val mc12101NeoForge = createNode("1.21.1-neoforge", 12100, "srg")
     val mc12006 = createNode("1.20.6", 12006, "yarn")
     val mc12004 = createNode("1.20.4", 12004, "yarn")
     val mc12002 = createNode("1.20.2", 12002, "yarn")
@@ -263,6 +270,7 @@ preprocess {
     mc12105.link(mc12104, file("versions/mapping-fabric-1.21.5-1.21.4.txt"))
     mc12104.link(mc12102)
     mc12102.link(mc12100)
+    mc12101NeoForge.link(mc12100)
     mc12100.link(mc12006)
     mc12006.link(mc12004)
     mc12004.link(mc12002, file("versions/mapping-fabric-1.20.4-1.20.2.txt"))
